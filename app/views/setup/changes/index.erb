@@ -38,7 +38,7 @@
         <% version.diffs.each do |attribute_name, change| %>
            <%= attribute_name %> <br>
            <ul>
-             <%= change.diff.format_as(:html).html_safe %>
+             <%= diff_to_html(change.diff) %>
           </ul>
         <%end%>
       </small>
