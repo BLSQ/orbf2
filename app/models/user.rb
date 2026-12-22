@@ -30,7 +30,8 @@
 #
 
 class User < ApplicationRecord
-  include PaperTrailed
+  has_paper_trail meta: { project_id: :project_id, program_id: :program_id },
+                  skip: %i[encrypted_password reset_password_token]
   # Include default devise modules. Others available are:
   # :confirmable, :lockable, :timeoutable and :omniauthable
   devise :database_authenticatable,

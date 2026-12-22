@@ -38,6 +38,23 @@ RSpec.describe Setup::InvoicesController, type: :controller do
       expect(InvoiceForProjectAnchorWorker).to have_enqueued_sidekiq_job(full_project.project_anchor.id, "2017", "1", [org_unit_id])
     end
 
+    it "refuses to push an invalid org unit id to dhis2" do
+      post :create, params: {
+        project_id:        full_project.id,
+        invoicing_request: {
+          entity:         "not-an-org-unit",
+          year:           "2017",
+          quarter:        "1",
+          engine_version: "3"
+        },
+        push_to_dhis2:     true
+      }
+
+      expect(flash[:failure]).to eq("Invalid org unit id")
+      expect(InvoiceForProjectAnchorWorker.jobs).to be_empty
+      expect(full_project.project_anchor.invoicing_jobs).to be_empty
+    end
+
     it "calculate invoices" do
       stub_new_pyramid
       stub_all_data_compound(full_project)

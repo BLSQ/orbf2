@@ -2,6 +2,9 @@
 
 Capybara.register_driver :headless_chrome do |app|
   options = Selenium::WebDriver::Chrome::Options.new
+  # Chrome for Testing version downloaded by selenium, the same in CI and locally: a new Chrome can't break the specs.
+  # Capybara <= 3.40.0 fails with Chrome >= 158 ("* is not a valid URL"), raise it once a fixed capybara is released.
+  options.browser_version = "157"
   options.add_argument("window-size=1400,1400")
   # This enables access to logs with `page.driver.manage.get_log(:browser)`
   options.add_option("goog:loggingPrefs", browser: "ALL", client: "ALL", driver: "ALL", server: "ALL")

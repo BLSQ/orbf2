@@ -74,6 +74,11 @@ class Setup::InvoicesController < PrivateController
 
   def render_invoice(project, invoicing_request)
     if params[:push_to_dhis2] && invoicing_request.entity
+      unless OrgUnitId.valid?(invoicing_request.entity)
+        flash.now[:failure] = "Invalid org unit id"
+        render(:new)
+        return
+      end
 
       dhis2_period = invoicing_request.invoicing_period
 

@@ -76,4 +76,19 @@ RSpec.describe User, type: :model do
       expect(new_user).to_not be_valid
     end
   end 
+
+  it "doesn't keep password hashes and reset tokens in the history" do
+    with_versioning do
+      user = FactoryBot.create(:user)
+      user.update!(email: "changed@test.com", password: "another-password", password_confirmation: "another-password")
+      user.update!(reset_password_token: "a-token")
+      user.destroy!
+
+      versions = PaperTrail::Version.where(item_type: "User", item_id: user.id).order(:id)
+      expect(versions.map(&:event)).to eq(%w[create update destroy])
+      expect(versions.last.object).to include("email" => "changed@test.com")
+      recorded = versions.flat_map { |v| (v.object || {}).keys + (v.object_changes || {}).keys }
+      expect(recorded).not_to include("encrypted_password", "reset_password_token")
+    end
+  end
 end

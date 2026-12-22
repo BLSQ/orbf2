@@ -7,7 +7,7 @@ RSpec.describe Api::V1::InvoicesController, type: :controller do
     let(:program) { create :program }
     let(:project_anchor) { create :project_anchor, token: token, program: program }
     let(:token) { "123456789" }
-    let(:orgunitid) { "orgunitid" }
+    let(:orgunitid) { "vRC0stJ5y9Q" }
     let(:period) { "201612" }
 
     it "should schedule invoice for a given period, ou" do
@@ -32,6 +32,17 @@ RSpec.describe Api::V1::InvoicesController, type: :controller do
       before_job_attributes = job_attributes
       post :create, params: { pe: "201612", token: project_anchor.token, ou: orgunitid }
       expect(job_attributes).to eq(before_job_attributes)
+    end
+
+    it "refuses an invalid org unit id" do
+      ["", "orgunitid", "vRC0stJ5y9Q1", "vRC0stJ5y9 ", "vRC0stJ5y9Q\n", nil].each do |invalid_id|
+        post :create, params: { pe: period, token: project_anchor.token, ou: invalid_id }
+
+        expect(response).to have_http_status(:bad_request), "#{invalid_id.inspect} should be refused"
+        expect(JSON.parse(response.body)).to eq("status" => "KO", "message" => "invalid org unit id")
+      end
+      expect(InvoiceForProjectAnchorWorker.jobs).to be_empty
+      expect(project_anchor.invoicing_jobs).to be_empty
     end
 
     def job_attributes
