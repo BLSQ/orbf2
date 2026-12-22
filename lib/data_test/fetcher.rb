@@ -63,7 +63,7 @@ module DataTest
         zip_file.each do |entry|
           output_path = File.join(output_directory, entry.name)
           File.unlink(output_path) if File.exist?(output_path)
-          entry.extract(output_path)
+          entry.extract(destination_directory: output_directory)
         end
       end
       output_file.unlink

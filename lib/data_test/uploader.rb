@@ -57,7 +57,7 @@ module DataTest
       array_of_paths = Array.wrap(array_of_paths)
       zip_file = Tempfile.new("latest.zip")
       puts "  -> Zipping"
-      Zip::File.open(zip_file.path, Zip::File::CREATE) do |zipfile|
+      Zip::File.open(zip_file.path, create: true) do |zipfile|
         array_of_paths.each do |path|
           path = Pathname.new(path)
           zipfile.add(path.basename, path.to_s)

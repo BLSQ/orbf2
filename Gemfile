@@ -114,7 +114,7 @@ group :development, :test do
 
   gem "capybara"
   gem "json-diff", "~> 0.4.1"
-  gem "rubyzip", "~> 1.3.0"
+  gem "rubyzip", "~> 3.4.0"
   gem "selenium-webdriver"
 end
 
