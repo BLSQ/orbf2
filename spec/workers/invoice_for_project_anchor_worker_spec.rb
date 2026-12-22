@@ -55,6 +55,19 @@ RSpec.describe InvoiceForProjectAnchorWorker do
       expect(worker).not_to have_received(:really_perform)
     end
 
+    it "marks the job of an invalid org unit id as errored, not the other ones" do
+      jobs = project.project_anchor.invoicing_jobs
+      skipped = jobs.create!(dhis2_period: "2015Q1", orgunit_ref: "orgunitid", status: "enqueued", sidekiq_job_ref: "jid1")
+      other = jobs.create!(dhis2_period: "2015Q2", orgunit_ref: "orgunitid", status: "enqueued", sidekiq_job_ref: "jid2")
+      worker.jid = "jid1"
+
+      worker.perform(project.project_anchor.id, 2015, 1, ["orgunitid"])
+
+      expect(skipped.reload).to have_attributes(status: "errored", last_error: "ArgumentError: invalid org unit id")
+      expect(skipped.errored_at).to be_present
+      expect(other.reload).to have_attributes(status: "enqueued", last_error: nil)
+    end
+
     it "casts year and quarter to integers" do
       worker.perform(project.project_anchor.id, "2015", "1", [ORG_UNIT_ID])
 
