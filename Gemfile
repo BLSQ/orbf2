@@ -58,7 +58,7 @@ gem "terser"
 
 # Flexible authentication solution for Rails with Warden
 # [devise](https://github.com/plataformatec/devise)
-gem "devise", "~> 4.9"
+gem "devise", "~> 5.0"
 
 # Log in as another user in Rails
 # [pretender](https://github.com/ankane/pretender)
