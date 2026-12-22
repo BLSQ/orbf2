@@ -29,6 +29,8 @@
 #
 
 class Version < PaperTrail::Version
+  SECRET_ATTRIBUTES = %w[password encrypted_password reset_password_token].freeze
+
   belongs_to :program
   belongs_to :project
   belongs_to :author, foreign_key: "whodunnit", class_name: "User", optional: true
@@ -37,11 +39,15 @@ class Version < PaperTrail::Version
     @diffs ||= build_diffs.compact.to_h
   end
 
+  def visible_object
+    (object || {}).except(*SECRET_ATTRIBUTES)
+  end
+
   private
 
   def build_diffs
     changeset.map do |attribute_name, changes|
-      next if %w[updated_at password].include?(attribute_name)
+      next if attribute_name == "updated_at" || SECRET_ATTRIBUTES.include?(attribute_name)
       next unless changes
 
       diff = if changes.last.to_s.lines.size > 10
