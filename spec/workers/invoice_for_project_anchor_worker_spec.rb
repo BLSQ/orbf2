@@ -44,6 +44,30 @@ RSpec.describe InvoiceForProjectAnchorWorker do
     end
   end
 
+  describe "arguments" do
+    before { allow(worker).to receive(:really_perform) }
+
+    it "skips an invalid org unit id" do
+      ["orgunitid", "vRC0stJ5y9Q1", "vRC0stJ5y9'", nil].each do |invalid_id|
+        worker.perform(project.project_anchor.id, 2015, 1, [invalid_id])
+      end
+
+      expect(worker).not_to have_received(:really_perform)
+    end
+
+    it "casts year and quarter to integers" do
+      worker.perform(project.project_anchor.id, "2015", "1", [ORG_UNIT_ID])
+
+      expect(worker).to have_received(:really_perform).with(project.project_anchor.id, 2015, 1, [ORG_UNIT_ID], {})
+    end
+
+    it "refuses a year or quarter which is not a number" do
+      expect { worker.perform(project.project_anchor.id, "2015a", 1, [ORG_UNIT_ID]) }.to raise_error(ArgumentError)
+      expect { worker.perform(project.project_anchor.id, 2015, "1a", [ORG_UNIT_ID]) }.to raise_error(ArgumentError)
+      expect(worker).not_to have_received(:really_perform)
+    end
+  end
+
   it "should NOT on non contracted entities" do
     project.entity_group.external_reference = "gzcv65VyaGq"
     project.entity_group.save!

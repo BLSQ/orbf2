@@ -20,6 +20,15 @@ class InvoiceForProjectAnchorWorker
   )
 
   def perform(project_anchor_id, year, quarter, selected_org_unit_ids = nil, options = {})
+    unless Array(selected_org_unit_ids).all? { |id| OrgUnitId.valid?(id) }
+      # retrying won't make the id valid
+      Rails.logger.warn("invoice skipped, invalid org unit id : #{project_anchor_id} #{selected_org_unit_ids.inspect}")
+      return
+    end
+
+    year = Integer(year.to_s, 10)
+    quarter = Integer(quarter.to_s, 10)
+
     if project_anchor_id == 60
       sleep_time = rand(0..60)
       puts("sleeping #{project_anchor_id} #{year} #{quarter} #{selected_org_unit_ids} for #{sleep_time} seconds")
