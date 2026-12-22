@@ -22,7 +22,7 @@ module Api::V2
       user = current_project_anchor.program.users.find(params[:id])
       User.transaction do
         # hesabu-manager sends the whole user back, email and password can't be changed from here
-        user.update!(user_attributes.slice(:dhis2_user_ref))
+        user.update!(user_attributes.slice(:dhis2_user_ref)) if user_params[:attributes].key?(:dhis2UserRef)
       end
 
       options = {}

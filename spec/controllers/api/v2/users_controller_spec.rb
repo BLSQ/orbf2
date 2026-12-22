@@ -105,7 +105,7 @@ RSpec.describe Api::V2::UsersController, type: :controller do
     let(:other_user) { create(:user, program_id: user.program_id, dhis2_user_ref: "initialref") }
 
     def update_user(attributes)
-      put(:update, params: { id: other_user.id, data: { attributes: attributes } })
+      put(:update, params: { id: other_user.id, data: { attributes: attributes } }, as: :json)
       expect(response).to have_http_status(:ok), response.body
       JSON.parse(response.body)["data"]["attributes"]
     end
@@ -124,6 +124,19 @@ RSpec.describe Api::V2::UsersController, type: :controller do
 
       expect(attributes["email"]).to eq(initial_email)
       expect(other_user.reload).to have_attributes(email: initial_email, dhis2_user_ref: "testupdateuserref123")
+    end
+
+    it "keeps the dhis2 user reference when it isn't sent" do
+      attributes = update_user(email: "testupdate@test.com")
+
+      expect(attributes["dhis2UserRef"]).to eq("initialref")
+      expect(other_user.reload.dhis2_user_ref).to eq("initialref")
+    end
+
+    it "removes the dhis2 user reference when it's sent empty" do
+      update_user(dhis2UserRef: nil)
+
+      expect(other_user.reload.dhis2_user_ref).to be_nil
     end
 
     it "ignores the password" do
