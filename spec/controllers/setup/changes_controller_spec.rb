@@ -40,5 +40,24 @@ RSpec.describe Setup::ChangesController, type: :controller do
         expect(project_version.program_id).to eq(project.program_id)
       end
     end
+
+    describe "the page" do
+      render_views
+
+      it "hides the secrets of a deleted record" do
+        Version.create!(
+          item_type: "Project", item_id: 0, event: "destroy", project: project, program: program,
+          object:    { "name" => "deleted project", "password" => "dhis2-secret",
+                       "encrypted_password" => "hash-secret", "reset_password_token" => "token-secret" }
+        )
+
+        get :index, params: { project_id: project.id }
+
+        expect(response.body).to include("deleted project")
+        expect(response.body).not_to include("dhis2-secret")
+        expect(response.body).not_to include("hash-secret")
+        expect(response.body).not_to include("token-secret")
+      end
+    end
   end
 end
