@@ -102,18 +102,37 @@ RSpec.describe Api::V2::UsersController, type: :controller do
       authenticated
     end
 
-    it "should update user attrs" do
-      other_user = create(:user, program_id: user.program_id)
+    let(:other_user) { create(:user, program_id: user.program_id, dhis2_user_ref: "initialref") }
 
-      put(:update, params: { id: other_user.id, data: { attributes: {
-        email:        "testupdate@test.com",
-        dhis2UserRef: "testupdateuserref123"
-      } } })
-      
-      resp = JSON.parse(response.body)
-      attributes = resp["data"]["attributes"]
+    def update_user(attributes)
+      put(:update, params: { id: other_user.id, data: { attributes: attributes } })
+      expect(response).to have_http_status(:ok), response.body
+      JSON.parse(response.body)["data"]["attributes"]
+    end
+
+    it "updates the dhis2 user reference" do
+      attributes = update_user(dhis2UserRef: "testupdateuserref123")
 
       expect(attributes["dhis2UserRef"]).to eq("testupdateuserref123")
+      expect(other_user.reload.dhis2_user_ref).to eq("testupdateuserref123")
+    end
+
+    it "ignores the email and still updates the dhis2 user reference" do
+      initial_email = other_user.email
+
+      attributes = update_user(email: "testupdate@test.com", dhis2UserRef: "testupdateuserref123")
+
+      expect(attributes["email"]).to eq(initial_email)
+      expect(other_user.reload).to have_attributes(email: initial_email, dhis2_user_ref: "testupdateuserref123")
+    end
+
+    it "ignores the password" do
+      initial_encrypted_password = other_user.encrypted_password
+
+      update_user(password: "another-password", dhis2UserRef: "testupdateuserref123")
+
+      expect(other_user.reload.encrypted_password).to eq(initial_encrypted_password)
+      expect(other_user.valid_password?("another-password")).to be(false)
     end
   end
 end
