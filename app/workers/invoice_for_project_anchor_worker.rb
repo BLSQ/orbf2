@@ -20,6 +20,16 @@ class InvoiceForProjectAnchorWorker
   )
 
   def perform(project_anchor_id, year, quarter, selected_org_unit_ids = nil, options = {})
+    unless Array(selected_org_unit_ids).all? { |id| OrgUnitId.valid?(id) }
+      # retrying won't make the id valid
+      Rails.logger.warn("invoice skipped, invalid org unit id : #{project_anchor_id} #{selected_org_unit_ids.inspect}")
+      mark_as_invalid(project_anchor_id, selected_org_unit_ids)
+      return
+    end
+
+    year = Integer(year.to_s, 10)
+    quarter = Integer(quarter.to_s, 10)
+
     if project_anchor_id == 60
       sleep_time = rand(0..60)
       puts("sleeping #{project_anchor_id} #{year} #{quarter} #{selected_org_unit_ids} for #{sleep_time} seconds")
@@ -79,5 +89,13 @@ class InvoiceForProjectAnchorWorker
     else
       raise e
     end
+  end
+
+  private
+
+  def mark_as_invalid(project_anchor_id, org_unit_ids)
+    now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    InvoicingJob.where(project_anchor_id: project_anchor_id, orgunit_ref: org_unit_ids, sidekiq_job_ref: jid)
+                .find_each { |job| job.mark_as_error(now, now, ArgumentError.new("invalid org unit id")) }
   end
 end

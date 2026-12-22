@@ -40,11 +40,11 @@ jobs:
         bundler-cache: true # runs 'bundle install' and caches installed gems automatically
     - name: Install postgres client
       run: sudo apt-get install libpq-dev
-    - name: Cache chromedriver
+    - name: Cache the chrome downloaded by selenium (version in spec/support/capybara.rb)
       uses: actions/cache@v5
       with:
-        path: "/usr/local/share/chromedriver"
-        key: chromedriver-${{ runner.os }}-${{ hashFiles('/usr/local/share/chromedriver') }}
+        path: "~/.cache/selenium"
+        key: selenium-${{ runner.os }}-${{ hashFiles('spec/support/capybara.rb') }}
     # S3 api for spec/workers/simulation_result_storage_spec.rb (a service container can't run `server /data`)
     - name: Start MinIO
       run: |

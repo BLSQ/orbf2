@@ -3,8 +3,12 @@
 module Api
   module V1
     class InvoicesController < ApplicationController
+      rescue_from ArgumentError, with: :bad_request
+
       def create
         project_anchor = current_project_anchor
+        raise ArgumentError, "invalid org unit id" unless OrgUnitId.valid?(params[:ou])
+
         pe = Periods.from_dhis2_period(params[:pe])
 
         job_id = InvoiceForProjectAnchorWorker.perform_async(
